@@ -1,5 +1,19 @@
 # @paddock/web
 
+## 0.84.0
+
+### Minor Changes
+
+- [#1014](https://github.com/edspencer/paddock/pull/1014) [`9741b63`](https://github.com/edspencer/paddock/commit/9741b63938c035ef9cd8829dff0e6f8d0203baa9) Thanks [@squid-lee](https://github.com/squid-lee)! - Each message in the transcript now has a Copy this message button on its hover rail. It copies the message's text to the clipboard and shows a check mark briefly to confirm. It appears only on user and assistant messages that have text.
+
+- [#1008](https://github.com/edspencer/paddock/pull/1008) [`ae049ee`](https://github.com/edspencer/paddock/commit/ae049eee164977a740eb522a8669d861f21383f0) Thanks [@squid-lee](https://github.com/squid-lee)! - Expanding a tool call's card now shows its full input, one row per argument, instead of only the truncated one-line summary, for any tool without a dedicated view such as an edit's diff. Multi-line commands and prompts keep their line breaks; very long values are cut with a marker saying how much was left out.
+
+### Patch Changes
+
+- [#1016](https://github.com/edspencer/paddock/pull/1016) [`ac43e38`](https://github.com/edspencer/paddock/commit/ac43e38933f3ace2b2e557b89365810be84cb911) Thanks [@squid-lee](https://github.com/squid-lee)! - The running-work bar no longer lists a sub-agent from an earlier turn as "starting…" or running whenever a later turn streams. A finished sub-agent whose transcript poll never returned anything stayed in the bar for the whole of every later turn. Its own poll now decides, so a background sub-agent still working from an earlier turn stays listed.
+
+- [#1010](https://github.com/edspencer/paddock/pull/1010) [`977e6bd`](https://github.com/edspencer/paddock/commit/977e6bdaae2d406d0ec125dfc2e69e04a8bbe759) Thanks [@squid-lee](https://github.com/squid-lee)! - The fleet strip and the sidebar's per-project unread badges now update as soon as you mark a chat read or unread in the same tab, instead of waiting for the next projects refresh. Another open tab still catches up at its next refresh.
+
 ## 0.83.3
 
 ## 0.83.2
