@@ -1,5 +1,17 @@
 # @paddock/web
 
+## 0.85.0
+
+### Minor Changes
+
+- [#1015](https://github.com/edspencer/paddock/pull/1015) [`141939c`](https://github.com/edspencer/paddock/commit/141939cc411363bcf7aba4d5ecea7515e23bdc75) Thanks [@squid-lee](https://github.com/squid-lee)! - The What's New and Tips cards on Home now have a close button. Dismissing one hides it in this browser until its content changes, so a new What's New entry or tip brings the card back. The dismissal is stored in this browser's localStorage only.
+
+- [#1017](https://github.com/edspencer/paddock/pull/1017) [`e118424`](https://github.com/edspencer/paddock/commit/e118424c5b26096d5b512df63e40bda6618bea40) Thanks [@squid-lee](https://github.com/squid-lee)! - Switching to an existing chat on a desktop now focuses the composer, so you can type straight away. Phones and tablets are unchanged: the composer still waits to be tapped, so the on-screen keyboard does not cover the transcript.
+
+### Patch Changes
+
+- [#1018](https://github.com/edspencer/paddock/pull/1018) [`59838ba`](https://github.com/edspencer/paddock/commit/59838ba2297f78b09a88ab3059f80ad3193ef33c) Thanks [@squid-lee](https://github.com/squid-lee)! - The browser tab's title no longer carries a status prefix (`● `, `✓ `, `(n) `). The favicon dot shows whether a chat is running or has unread replies, so the title is just the page's name. Where the favicon can't be redrawn (a logo image that can't be composited, or no canvas), no status is shown.
+
 ## 0.84.0
 
 ### Minor Changes
