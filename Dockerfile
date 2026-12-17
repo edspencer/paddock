@@ -15,9 +15,11 @@
 # consults PATH, and nothing here overrides `pathToClaudeCodeExecutable`.
 #
 # So the two runtimes can be running DIFFERENT `claude` versions: the image's
-# PATH binary (installed unpinned below) for CLI-runtime turns, and the SDK's
-# pinned binary for chats. Worth knowing before debugging a version-skew bug —
-# `claude --version` tells you only half the story.
+# PATH binary (pinned by CLAUDE_CODE_VERSION below) for CLI-runtime turns, and
+# the SDK's bundled binary for chats (SDK 0.3.N bundles Claude Code 2.1.N; the
+# SDK version comes from @herdctl/core's range and package-lock.json). Keep the
+# two in step when bumping herdctl. Worth knowing before debugging a
+# version-skew bug — `claude --version` tells you only half the story.
 #
 # This Dockerfile produces TWO images from shared stages (build once, publish
 # both — pick with `--target`):
@@ -79,6 +81,11 @@ ENV NODE_ENV=production \
 # or any non-GitHub host — has no working path in the lean image either. Cost is
 # ~1.1 MB download / ~6 MiB installed (pulls libcbor0.8 + libfido2-1).
 # tini is for process reaping, not convenience — see the ENTRYPOINT note below.
+# The Claude CLI is PINNED, not "latest": release.yml builds with a GHA layer
+# cache, so an unpinned install only moves when that cache happens to miss —
+# the PATH binary's version was luck. herdctl's runtime image froze at Claude
+# Code 2.1.47 for ten months exactly this way. Bump alongside @herdctl/core.
+ARG CLAUDE_CODE_VERSION=2.1.352
 RUN apt-get update && apt-get install -y --no-install-recommends \
       git openssh-client ca-certificates curl tini \
     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
@@ -86,7 +93,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list \
     && apt-get update && apt-get install -y --no-install-recommends gh \
     && rm -rf /var/lib/apt/lists/* \
-    && npm install -g @anthropic-ai/claude-code
+    && npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
 
 # Production dependencies only (dev deps like vite/tsc/playwright are build-time).
 COPY package.json package-lock.json ./
