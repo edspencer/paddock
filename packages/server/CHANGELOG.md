@@ -1,5 +1,13 @@
 # @paddock/server
 
+## 0.84.0
+
+### Minor Changes
+
+- [#1013](https://github.com/edspencer/paddock/pull/1013) [`412d80d`](https://github.com/edspencer/paddock/commit/412d80d8ed0cb8a2eb32ba52c3e84d7ac0119b54) Thanks [@squid-lee](https://github.com/squid-lee)! - New `claude.connectors` key (env `PADDOCK_CLAUDE_CONNECTORS`) lists the claude.ai connectors keeper chats may use, by display name. Each named connector's `mcp__claude_ai_<name>__*` tools are allowed, and the keeper waits for MCP servers before a turn starts so the connectors reach the model's tool list. The default is none, which changes nothing.
+
+- [#1008](https://github.com/edspencer/paddock/pull/1008) [`ae049ee`](https://github.com/edspencer/paddock/commit/ae049eee164977a740eb522a8669d861f21383f0) Thanks [@squid-lee](https://github.com/squid-lee)! - Expanding a tool call's card now shows its full input, one row per argument, instead of only the truncated one-line summary, for any tool without a dedicated view such as an edit's diff. Multi-line commands and prompts keep their line breaks; very long values are cut with a marker saying how much was left out.
+
 ## 0.83.3
 
 ### Patch Changes
