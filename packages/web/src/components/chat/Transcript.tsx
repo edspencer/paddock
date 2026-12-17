@@ -1,4 +1,4 @@
-import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { type ToolCall } from "../../lib/ws";
 import {
@@ -25,10 +25,12 @@ import { PaddockManageBody } from "../PaddockManageBlock";
 import { mcpToolInfo, parsePaddockManage, paddockManageSummary } from "../../lib/mcpTools";
 import { messageAnchorId } from "../../routes/ProjectView/urls";
 import {
+  AlertIcon,
   BranchIcon,
   CheckIcon,
   ChevronRightIcon,
   ClockIcon,
+  CopyIcon,
   FileIcon,
   PencilIcon,
   SearchIcon,
@@ -198,6 +200,35 @@ export function TurnRow({ turn }: { turn: Turn }) {
   return <AnchoredTurn turn={turn} actions={actions} />;
 }
 
+type ClipboardStatus = "idle" | "copied" | "failed";
+
+/**
+ * Write to the clipboard and report the outcome for 1.6s. Success is only
+ * claimed once the write resolves — `navigator.clipboard` is absent outside a
+ * secure context and can be denied by permission, and a "copied" that lied would
+ * be worse than no feedback at all.
+ */
+function useClipboardWrite(): [ClipboardStatus, (text: string) => void] {
+  const [status, setStatus] = useState<ClipboardStatus>("idle");
+  useEffect(() => {
+    if (status === "idle") return;
+    const t = setTimeout(() => setStatus("idle"), 1600);
+    return () => clearTimeout(t);
+  }, [status]);
+  const write = useCallback((text: string) => {
+    const clip = navigator.clipboard;
+    if (!clip) {
+      setStatus("failed");
+      return;
+    }
+    clip.writeText(text).then(
+      () => setStatus("copied"),
+      () => setStatus("failed"),
+    );
+  }, []);
+  return [status, write];
+}
+
 function AnchoredTurn({ turn, actions }: { turn: Turn; actions: TurnActionsValue }) {
   const uuid = turn.id.split("#")[0];
   // Only the first turn of a record is the anchor: it holds the DOM id and it is
@@ -207,9 +238,12 @@ function AnchoredTurn({ turn, actions }: { turn: Turn; actions: TurnActionsValue
   const href = actions.linkTo(uuid);
 
   const rowRef = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState(false);
+  const [linkStatus, copyLink] = useClipboardWrite();
+  const [textStatus, copyText] = useClipboardWrite();
+  const copied = linkStatus === "copied";
   const [revealing, setRevealing] = useState(false);
   const clock = messageClock(turn.timestamp);
+  const text = turn.kind === "user" || turn.kind === "assistant" ? turn.content : "";
 
   // Arriving on a deep link (or re-following one) scrolls this row into view and
   // flashes it, mirroring the sub-agent reveal — the nonce is what makes the SAME
@@ -227,12 +261,6 @@ function AnchoredTurn({ turn, actions }: { turn: Turn; actions: TurnActionsValue
     return () => clearTimeout(t);
   }, [focusedNonce]);
 
-  useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(t);
-  }, [copied]);
-
   // A real `<a href>`, so right-click → "Copy link address" and ⌘-click → new tab
   // both work and the deep link is inspectable. A plain click COPIES instead of
   // navigating: the message is already on screen, so scrolling to it is a no-op,
@@ -241,13 +269,7 @@ function AnchoredTurn({ turn, actions }: { turn: Turn; actions: TurnActionsValue
   const onCopyClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
-    // Only claim success once the write resolves — `navigator.clipboard` is
-    // absent outside a secure context and can be denied by permission, and a
-    // "Link copied" that lied would be worse than no feedback at all.
-    void navigator.clipboard
-      ?.writeText(href)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
+    copyLink(href);
   };
 
   const ctx = turn.contextTokens;
@@ -318,6 +340,32 @@ function AnchoredTurn({ turn, actions }: { turn: Turn; actions: TurnActionsValue
             </>
           )}
         </a>
+        {text ? (
+          <button
+            type="button"
+            onClick={() => copyText(text)}
+            title={
+              textStatus === "copied"
+                ? "Copied"
+                : textStatus === "failed"
+                  ? "Couldn't copy"
+                  : "Copy this message"
+            }
+            aria-label={textStatus === "copied" ? "Message copied" : "Copy this message"}
+            className={`${btn} hover:text-accent`}
+          >
+            {textStatus === "copied" ? (
+              <CheckIcon width={13} height={13} className="text-accent" />
+            ) : textStatus === "failed" ? (
+              <AlertIcon width={13} height={13} className="text-danger" />
+            ) : (
+              <CopyIcon width={13} height={13} />
+            )}
+            <span className="sr-only" role="status">
+              {textStatus === "failed" ? "Couldn't copy" : ""}
+            </span>
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => actions.onFork(uuid)}
@@ -971,16 +1019,22 @@ function ToolBlock({ tool }: { tool: ToolCall }) {
           ) : taskCreate && taskCreate.description ? (
             <TaskCreateBody info={taskCreate} />
           ) : (
-            <div className="border-t border-edge">
-              {isBg && tool.taskResultSummary && (
-                <div className="border-b border-edge bg-info-soft px-3 py-2 text-2xs font-medium text-fg">
-                  {tool.taskResultSummary}
-                </div>
-              )}
-              <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words bg-surface-sunken px-3 py-2 font-mono text-2xs leading-relaxed text-fg-muted">
-                {pending ? "Running…" : tool.output || "(no output)"}
-              </pre>
-            </div>
+            <>
+              {/* Only in the generic body: a specialised body above presents the
+                  call its own way, so the raw input would repeat it. The header's
+                  subtitle is a one-line summary herdctl caps and the card truncates. */}
+              {tool.input && <ToolInputBody input={tool.input} />}
+              <div className="border-t border-edge">
+                {isBg && tool.taskResultSummary && (
+                  <div className="border-b border-edge bg-info-soft px-3 py-2 text-2xs font-medium text-fg">
+                    {tool.taskResultSummary}
+                  </div>
+                )}
+                <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words bg-surface-sunken px-3 py-2 font-mono text-2xs leading-relaxed text-fg-muted">
+                  {pending ? "Running…" : tool.output || "(no output)"}
+                </pre>
+              </div>
+            </>
           ))}
       </div>
     </div>
@@ -1056,6 +1110,26 @@ function BashBody({ bash }: { bash: BashDetails }) {
           {bash.stderr}
         </pre>
       )}
+    </div>
+  );
+}
+
+/**
+ * A tool call's full input, one row per argument. Strings render verbatim so a
+ * multi-line command or prompt keeps its line breaks; other values, and the empty
+ * string (which would otherwise leave a blank row), render as indented JSON.
+ */
+function ToolInputBody({ input }: { input: Record<string, unknown> }) {
+  return (
+    <div className="max-h-72 overflow-auto border-t border-edge bg-surface-sunken px-3 py-2 font-mono text-2xs leading-relaxed">
+      {Object.entries(input).map(([key, value]) => (
+        <div key={key} className="flex gap-2">
+          <span className="shrink-0 text-fg-subtle">{key}</span>
+          <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words text-fg-muted">
+            {typeof value === "string" && value !== "" ? value : JSON.stringify(value, null, 2)}
+          </pre>
+        </div>
+      ))}
     </div>
   );
 }
