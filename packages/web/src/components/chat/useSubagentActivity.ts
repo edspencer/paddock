@@ -163,6 +163,19 @@ function signatureOf(messages: HistoryMessage[]): string {
  * sub-agent still working from an earlier turn (#429) keeps growing its
  * transcript, so it stays running exactly as it does while the chat is idle.
  *
+ * That silence rule needed one guard, because silence is ambiguous and this is
+ * the half of it that is NOT finishing. A sub-agent inside a long tool call — a
+ * `WebFetch`, a slow `Bash`, a nested `Agent` — writes nothing for as long as the
+ * call takes, so it looked finished within 12s. It then lost its row to the
+ * registry's own (`RunningWork` only hides that twin while this path is showing
+ * the sub-agent), whose step count comes from `task_progress` and lags far behind
+ * the transcript: "1 step" against a sub-agent five steps in, under a clock
+ * climbing past three minutes. So `liveTasks` — the registry's positive verdict —
+ * overrides silence for an earlier turn's sub-agent. The parent-idle `settled`
+ * path is deliberately NOT guarded by it: a registry that never evicts (the batch
+ * per-process caveat in `background-live.ts`) would otherwise pin a row forever,
+ * and settling once the parent falls idle is the exit that prevents it.
+ *
  * Known limitation: if a sub-agent goes totally silent for >12s while the parent
  * is idle, it settles early and drops out of the bar (its card still shows the
  * elapsed time it had reached). A reload re-derives the truth. An earlier turn's
@@ -186,6 +199,15 @@ export function useSubagentActivity(
    * a caller with no registry to consult behaves exactly as before.
    */
   finished: ReadonlySet<string> = EMPTY_FINISHED,
+  /**
+   * `toolUseId`s the server's live registry currently lists as a RUNNING task —
+   * the positive counterpart to {@link finished}, and the only signal here that
+   * can contradict silence. A sub-agent in this set is working right now even if
+   * its transcript has not grown for a while, because a long tool call (a
+   * `WebFetch`, a slow `Bash`, a nested `Agent`) writes nothing while it runs.
+   * Defaults to empty, so a caller with no registry behaves exactly as before.
+   */
+  liveTasks: ReadonlySet<string> = EMPTY_FINISHED,
 ): Map<string, SubagentActivity> {
   const [activity, setActivity] = useState<Map<string, SubagentActivity>>(new Map());
   // Per-sub-agent settle bookkeeping. Refs, not state: mutating these must never
@@ -208,6 +230,11 @@ export function useSubagentActivity(
     .join(",");
   const earlierRef = useRef(earlierKey);
   earlierRef.current = earlierKey;
+  // The registry's live set, read through a ref for the same reason: a task
+  // appearing or going must change how the loop judges silence, not restart it.
+  const liveTasksKey = [...liveTasks].sort().join(",");
+  const liveTasksRef = useRef(liveTasksKey);
+  liveTasksRef.current = liveTasksKey;
 
   // The candidate ids as a stable primitive, so the effect re-runs when the SET
   // changes rather than on every re-render (the array identity churns constantly).
@@ -293,6 +320,12 @@ export function useSubagentActivity(
           // earlier turn's one that is merely quiet while a later turn streams
           // reads as not running but stays polled, so a transcript that grows
           // again brings it back (#429).
+          // …unless the registry still lists it as a running task. Silence is
+          // only evidence of finishing when nothing contradicts it, and a long
+          // tool call is silent by nature: dropping the sub-agent here hands its
+          // row to the registry's own, which counts steps from `task_progress`
+          // and so reports far fewer than the transcript already knows about.
+          const liveTask = liveTasksRef.current.split(",").includes(r.id);
           const settled = !liveRef.current && quiet;
           if (settled) settledRef.current.add(r.id);
           const steps = r.messages.map(stepLabel).filter((s): s is string => Boolean(s));
@@ -301,7 +334,7 @@ export function useSubagentActivity(
             stepCount: steps.length,
             messages: r.messages,
             elapsedMs: elapsedOf(r.messages),
-            running: !(settled || (earlier && quiet)),
+            running: !(settled || (earlier && quiet && !liveTask)),
           });
         }
         return next;
