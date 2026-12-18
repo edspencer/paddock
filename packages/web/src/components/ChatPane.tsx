@@ -468,11 +468,25 @@ export function ChatPane({
   // claims RUNNING on its card) until the whole turn ends, which is how five
   // finished deep-reads end up counted beside three live edits.
   const registryFinished = useRegistryFinishedSubagents(backgroundTasks);
+  // The positive half of the same signal: the sub-agents the registry says are
+  // running RIGHT NOW. A long tool call writes nothing to a transcript while it
+  // runs, so without this a working sub-agent reads as silent, loses its row to
+  // the registry's barer one, and the step count it had already earned with it.
+  const registryLive = useMemo(
+    () =>
+      new Set(
+        backgroundTasks
+          .map((t) => t.toolUseId)
+          .filter((id): id is string => typeof id === "string"),
+      ),
+    [backgroundTasks],
+  );
   const subagentActivity = useSubagentActivity(
     subagentCandidates,
     fetchSubagent,
     streaming,
     registryFinished,
+    registryLive,
   );
   // #848: stopping one piece of background work. Two pieces of local state, one
   // per outcome that is not simply "the row goes away":
