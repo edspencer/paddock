@@ -68,6 +68,14 @@ export const MODELS: ModelInfo[] = [
     pricing: { inputPer1M: 4, outputPer1M: 20, cacheReadMultiplier: 0.05 },
   },
   {
+    // Same price and cache-read rate as Opus 5.5. Not the default yet: see
+    // DEFAULT_MODEL below.
+    id: "claude-opus-5-6",
+    label: "Opus 5.6",
+    contextLimit: 1_000_000,
+    pricing: { inputPer1M: 4, outputPer1M: 20, cacheReadMultiplier: 0.05 },
+  },
+  {
     id: "claude-opus-5",
     label: "Opus 5",
     contextLimit: 1_000_000,
@@ -96,6 +104,12 @@ export const MODELS: ModelInfo[] = [
     label: "Fable 5",
     contextLimit: 1_000_000,
     pricing: { inputPer1M: 10, outputPer1M: 50 },
+  },
+  {
+    id: "claude-sonnet-5-6",
+    label: "Sonnet 5.6",
+    contextLimit: 1_000_000,
+    pricing: { inputPer1M: 2, outputPer1M: 10, cacheReadMultiplier: 0.05 },
   },
   {
     id: "claude-sonnet-5-5",
@@ -141,6 +155,13 @@ export const MODELS: ModelInfo[] = [
  * Opus 5 to Opus 5.5 when 5.5 shipped: it is both newer and cheaper ($4/$20 vs
  * $5/$25, and half-price cache reads), so unpinned projects get a better model
  * for less. A project that pins `model` in its `project.yaml` is untouched.
+ *
+ * Deliberately NOT moved to Opus 5.6 when it shipped (2026-12-21). Unlike the 5.5
+ * move, 5.6 is the same price, so there is no saving to pass on, and Anthropic
+ * documents breaking changes for code that edits a conversation's system prompt,
+ * tools or earlier messages. Moving the default would silently switch every
+ * unpinned project's running chats onto it at upgrade. That wants its own
+ * decision and a live check of resumed chats with re-injected MCP tools.
  *
  * Keep this equal to `MODELS[0].id` — the picker renders catalog order, so the
  * default must be the first entry or the UI implies a different default than

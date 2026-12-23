@@ -17,11 +17,13 @@ describe("models", () => {
   it("exposes the picker list in order with the keeper default first", () => {
     expect(MODELS.map((m) => m.id)).toEqual([
       "claude-opus-5-5",
+      "claude-opus-5-6",
       "claude-opus-5",
       "claude-opus-4-8",
       "claude-fable-5-2",
       "claude-fable-5-1",
       "claude-fable-5",
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-sonnet-5",
       "claude-haiku-5-5",
@@ -80,6 +82,19 @@ describe("models", () => {
       label: "Opus 5.5",
       contextLimit: 1_000_000,
       pricing: { inputPer1M: 4, outputPer1M: 20, cacheReadMultiplier: 0.05 },
+    });
+    // The 5.6 models keep their 5.5 predecessors' prices, 0.05× cache read included.
+    expect(getModelInfo("claude-opus-5-6")).toEqual({
+      id: "claude-opus-5-6",
+      label: "Opus 5.6",
+      contextLimit: 1_000_000,
+      pricing: { inputPer1M: 4, outputPer1M: 20, cacheReadMultiplier: 0.05 },
+    });
+    expect(getModelInfo("claude-sonnet-5-6")).toEqual({
+      id: "claude-sonnet-5-6",
+      label: "Sonnet 5.6",
+      contextLimit: 1_000_000,
+      pricing: { inputPer1M: 2, outputPer1M: 10, cacheReadMultiplier: 0.05 },
     });
     expect(getModelInfo("claude-sonnet-5-5")).toEqual({
       id: "claude-sonnet-5-5",
