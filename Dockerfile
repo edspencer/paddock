@@ -85,7 +85,7 @@ ENV NODE_ENV=production \
 # cache, so an unpinned install only moves when that cache happens to miss —
 # the PATH binary's version was luck. herdctl's runtime image froze at Claude
 # Code 2.1.47 for ten months exactly this way. Bump alongside @herdctl/core.
-ARG CLAUDE_CODE_VERSION=2.1.352
+ARG CLAUDE_CODE_VERSION=2.1.357
 RUN apt-get update && apt-get install -y --no-install-recommends \
       git openssh-client ca-certificates curl tini \
     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \

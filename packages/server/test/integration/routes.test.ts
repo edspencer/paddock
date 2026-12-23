@@ -68,11 +68,13 @@ describe("integration: REST route coverage (real app, fake claude)", () => {
     expect(body.defaultModel).toBe("claude-opus-5-5");
     const ids = body.models.map((m: { id: string }) => m.id);
     expect(ids).toContain("claude-opus-5-5");
+    expect(ids).toContain("claude-opus-5-6");
     expect(ids).toContain("claude-opus-5");
     expect(ids).toContain("claude-opus-4-8");
     expect(ids).toContain("claude-fable-5-2");
     expect(ids).toContain("claude-fable-5-1");
     expect(ids).toContain("claude-fable-5");
+    expect(ids).toContain("claude-sonnet-5-6");
     expect(ids).toContain("claude-sonnet-5-5");
     expect(ids).toContain("claude-sonnet-5");
     expect(ids).toContain("claude-haiku-5-5");
