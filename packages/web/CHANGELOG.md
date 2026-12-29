@@ -1,5 +1,11 @@
 # @paddock/web
 
+## 0.86.1
+
+### Patch Changes
+
+- [#1032](https://github.com/edspencer/paddock/pull/1032) [`fa36dcf`](https://github.com/edspencer/paddock/commit/fa36dcfce4c032b0e4d962058c8ba1daaa6d8244) Thanks [@edspencer](https://github.com/edspencer)! - The running-work bar keeps a sub-agent's real step count while it sits inside a long tool call. A sub-agent launched in an earlier turn that went quiet for 12s — which a `WebFetch`, a slow `Bash` or a nested `Agent` does by nature — was read as finished and lost its row to the registry's barer one, which counts steps from `task_progress`: a sub-agent five steps in advertised "1 step" under a clock climbing past three minutes. The registry's live verdict now overrides silence, so the row and its count survive the quiet spell.
+
 ## 0.86.0
 
 ## 0.85.2
