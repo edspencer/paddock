@@ -474,8 +474,15 @@ export function registerProjectWorkspaceRoutes(app: FastifyInstance, ctx: RouteC
         const body = req.body ?? {};
         // Validate explicit keeper-agent overrides before touching disk (400 if
         // bad) — these re-register the keeper, so a bad value must not persist.
+        // A model outside the catalog is rejected, EXCEPT the project's own current
+        // model sent back unchanged. The Settings form resends every field, so a
+        // project pinned to a model that has since left the catalog (Opus 4.8,
+        // dropped in v0.86) would otherwise be unable to save any setting at all.
         if (body.model !== undefined && !isKnownModel(body.model)) {
-          return reply.code(400).send({ error: `Unknown model: ${body.model}`, code: "invalid" });
+          const current = await projects.get(req.params.slug);
+          if (body.model !== current.model) {
+            return reply.code(400).send({ error: `Unknown model: ${body.model}`, code: "invalid" });
+          }
         }
         // Offered-models allow-list (issue #457 Step 2). `null` / an empty array is
         // valid — it clears the per-project override (offer the instance list). A

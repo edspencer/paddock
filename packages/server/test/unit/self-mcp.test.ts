@@ -800,7 +800,7 @@ describe("self-management MCP (Phase 2, write tools)", () => {
     expect(resolveModelArg(undefined)).toEqual({});
     expect(resolveModelArg("")).toEqual({});
     expect(resolveModelArg("   ")).toEqual({});
-    expect(resolveModelArg("claude-opus-4-8")).toEqual({ model: "claude-opus-4-8" });
+    expect(resolveModelArg("claude-opus-5")).toEqual({ model: "claude-opus-5" });
     expect(resolveModelArg(" claude-sonnet-5 ")).toEqual({ model: "claude-sonnet-5" });
     const err = resolveModelArg("gpt-4o");
     expect(typeof err).toBe("string");

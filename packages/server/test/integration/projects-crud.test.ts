@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { startTestApp, type TestApp } from "../helpers/app.js";
 
 describe("integration: project CRUD over REST (real fleet, fake claude)", () => {
@@ -25,7 +27,7 @@ describe("integration: project CRUD over REST (real fleet, fake claude)", () => 
     const res = await t.app.inject({ method: "GET", url: "/api/models" });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.defaultModel).toBe("claude-opus-5-5");
+    expect(body.defaultModel).toBe("claude-opus-5-6");
     expect(body.models.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -97,6 +99,35 @@ describe("integration: project CRUD over REST (real fleet, fake claude)", () => 
       payload: { model: "gpt-4" },
     });
     expect(res.statusCode).toBe(400);
+  });
+
+  it("lets a project pinned to a model that left the catalog still save its settings", async () => {
+    // Opus 4.8 left the catalog in v0.86. A project already pinned to it must stay
+    // editable: the Settings form resends the unchanged model with every save.
+    await t.app.inject({ method: "POST", url: "/api/projects", payload: { name: "Retired Pin" } });
+    const yamlPath = path.join(t.projectsRoot, "retired-pin", "project.yaml");
+    await fs.appendFile(yamlPath, "model: claude-opus-4-8\n");
+    const kept = await t.app.inject({
+      method: "PATCH",
+      url: "/api/projects/retired-pin",
+      payload: { model: "claude-opus-4-8", maxTurns: 150 },
+    });
+    expect(kept.statusCode).toBe(200);
+    expect(kept.json().project).toMatchObject({ model: "claude-opus-4-8", maxTurns: 150 });
+    // …but it is still not a way in for any OTHER unknown id.
+    const other = await t.app.inject({
+      method: "PATCH",
+      url: "/api/projects/retired-pin",
+      payload: { model: "claude-opus-4-7" },
+    });
+    expect(other.statusCode).toBe(400);
+    // Moving off the retired model to a catalog one works as normal.
+    const moved = await t.app.inject({
+      method: "PATCH",
+      url: "/api/projects/retired-pin",
+      payload: { model: "claude-opus-5-6" },
+    });
+    expect(moved.json().project.model).toBe("claude-opus-5-6");
   });
 
   it("PATCHes per-project keeper settings (issue #12)", async () => {

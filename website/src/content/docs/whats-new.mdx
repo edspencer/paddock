@@ -1,6 +1,6 @@
 ---
 title: What's New
-description: "User-facing highlights of each Paddock release, newest first — Claude Opus 5.6 and Sonnet 5.6 in the model picker, Claude Fable 5.2, Sonnet 5.5 and Haiku 5.5 in the model picker, paddock doctor and a service install that checks first, paddock update with a rollback, a service stop that waits for a quiet moment and paddock busy, a CLI scripts can rely on (serve, exit codes, service status --json, service logs), Stop then send without a five-minute wait, foldable sidebar groups, hardware WebGL for the devbox browser, browser tabs that name the chat and show live status, finished chats that stay on the fleet strip, Running & Recent on Home, Copy and Download on sent files, a full-screen viewer for sent files, a one-row project header, Claude Opus 5.5 as the default, delete from Settings, fast-opening long chats, PDFs in the Files tab, posture profiles and a config report that shows where every value came from, moving your chats into ~/.claude, service start/stop/restart, Home as the front door, stopping one background task instead of all of them, the git surfaces for linked directories, live background work above the composer, Discover and the removal of --here, four themes with an accent picker that solves for contrast, the fleet readout, and queued messages. Earlier releases are archived on a companion page."
+description: "User-facing highlights of each Paddock release, newest first — Claude Opus 5.6 as the default, Claude Opus 5.6 and Sonnet 5.6 in the model picker, Claude Fable 5.2, Sonnet 5.5 and Haiku 5.5 in the model picker, paddock doctor and a service install that checks first, paddock update with a rollback, a service stop that waits for a quiet moment and paddock busy, a CLI scripts can rely on (serve, exit codes, service status --json, service logs), Stop then send without a five-minute wait, foldable sidebar groups, hardware WebGL for the devbox browser, browser tabs that name the chat and show live status, finished chats that stay on the fleet strip, Running & Recent on Home, Copy and Download on sent files, a full-screen viewer for sent files, a one-row project header, Claude Opus 5.5 as the default, delete from Settings, fast-opening long chats, PDFs in the Files tab, posture profiles and a config report that shows where every value came from, moving your chats into ~/.claude, service start/stop/restart, Home as the front door, stopping one background task instead of all of them, the git surfaces for linked directories, live background work above the composer, Discover and the removal of --here, four themes with an accent picker that solves for contrast, the fleet readout, and queued messages. Earlier releases are archived on a companion page."
 ---
 
 import DemoVideo from '../../components/DemoVideo.astro';
@@ -13,6 +13,17 @@ favour of the `claude:` config block, and 0.59.1–0.60's `--here`, which 0.68
 removed in favour of Discover. Both of those entries are now on the
 [archive page](/whats-new-archive/).
 :::
+
+## 0.86 — Claude Opus 5.6 is the default
+
+- **Projects that haven't picked a model now run on Opus 5.6**, which costs the
+  same as Opus 5.5. A project set to a specific model keeps it. Chats already
+  under way move over on their next message.
+- **Opus 4.8 has left the model picker.** The picker now keeps the three most
+  recent versions of each model family. A project or chat already set to Opus 4.8
+  keeps running on it and shows it by its id, but its context meter and cost
+  estimate are no longer accurate. Switch it to a newer Opus to get them back.
+  See [Model allow-lists](/configuration/models/).
 
 ## 0.85.2 — Claude Opus 5.6 and Sonnet 5.6
 

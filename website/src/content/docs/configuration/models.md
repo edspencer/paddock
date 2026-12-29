@@ -40,14 +40,14 @@ narrow it expecting it to stop spend on a model you excluded.
 Three ways to set it — same setting, three surfaces:
 
 ```bash
-PADDOCK_MODELS=claude-opus-5-5,claude-sonnet-5
+PADDOCK_MODELS=claude-opus-5-6,claude-sonnet-5-6
 ```
 
 ```yaml
 # paddock.config.yaml
 models:
-  - claude-opus-5-5
-  - claude-sonnet-5
+  - claude-opus-5-6
+  - claude-sonnet-5-6
 ```
 
 …or the **Offered models** field in the [Config screen](/configuration/instance-settings/)
@@ -68,9 +68,21 @@ model in catalog order** instead. Narrowing the list can therefore change which 
 your existing projects run on. Check the picker after a restart.
 
 This also applies across upgrades, because the default moves when a new Opus ships — it
-became `claude-opus-5-5` in v0.74. An allow-list that names an older Opus explicitly
+became `claude-opus-5-5` in v0.74 and `claude-opus-5-6` in v0.86. An allow-list that names an older Opus explicitly
 keeps working and keeps that older model as its effective default; it does not
 auto-adopt the new one. Add the new id to the list when you want it.
+:::
+
+:::note[Older models leave the catalog]
+The catalog keeps the **three most recent versions** of each family (Opus, Fable,
+Sonnet, Haiku), so an older model drops out when a new one ships. Opus 4.8 left in
+v0.86.
+
+A project or chat already set to a dropped model keeps running on it. The pickers
+show it as its raw id, and Anthropic still serves it. It loses only its context limit
+(the meter assumes 200K) and its cost estimate. An allow-list entry naming a dropped
+id is ignored, like any unknown id. If that empties the list, every catalog model is
+offered again.
 :::
 
 ## The per-project list
