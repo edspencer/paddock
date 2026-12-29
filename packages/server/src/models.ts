@@ -45,9 +45,9 @@ export interface ModelPricing {
 
 /** A single selectable model: its id, a human label, and its context window. */
 export interface ModelInfo {
-  /** The Claude model id passed to herdctl / the SDK (e.g. "claude-opus-4-8"). */
+  /** The Claude model id passed to herdctl / the SDK (e.g. "claude-opus-5-6"). */
   id: string;
-  /** Human-friendly label for the picker (e.g. "Opus 4.8"). */
+  /** Human-friendly label for the picker (e.g. "Opus 5.6"). */
   label: string;
   /** Total context window in tokens (used for the context meter). */
   contextLimit: number;
@@ -60,7 +60,18 @@ export interface ModelInfo {
  * (Opus); the cheap Haiku is the sweeper default. Order here is the order the UI
  * renders.
  */
+// Catalog policy: each family (Opus, Fable, Sonnet, Haiku) keeps its three most
+// recent versions. Removing an older one is safe for existing pins: the pickers
+// still show a pinned id that has left the catalog, and the API keeps serving it.
+// Such a pin loses only its context limit (the meter falls back to 200K) and its
+// cost estimate. Opus 4.8 left the catalog when Opus 5.6 became the default.
 export const MODELS: ModelInfo[] = [
+  {
+    id: "claude-opus-5-6",
+    label: "Opus 5.6",
+    contextLimit: 1_000_000,
+    pricing: { inputPer1M: 4, outputPer1M: 20, cacheReadMultiplier: 0.05 },
+  },
   {
     id: "claude-opus-5-5",
     label: "Opus 5.5",
@@ -68,22 +79,8 @@ export const MODELS: ModelInfo[] = [
     pricing: { inputPer1M: 4, outputPer1M: 20, cacheReadMultiplier: 0.05 },
   },
   {
-    // Same price and cache-read rate as Opus 5.5. Not the default yet: see
-    // DEFAULT_MODEL below.
-    id: "claude-opus-5-6",
-    label: "Opus 5.6",
-    contextLimit: 1_000_000,
-    pricing: { inputPer1M: 4, outputPer1M: 20, cacheReadMultiplier: 0.05 },
-  },
-  {
     id: "claude-opus-5",
     label: "Opus 5",
-    contextLimit: 1_000_000,
-    pricing: { inputPer1M: 5, outputPer1M: 25 },
-  },
-  {
-    id: "claude-opus-4-8",
-    label: "Opus 4.8",
     contextLimit: 1_000_000,
     pricing: { inputPer1M: 5, outputPer1M: 25 },
   },
@@ -156,18 +153,19 @@ export const MODELS: ModelInfo[] = [
  * $5/$25, and half-price cache reads), so unpinned projects get a better model
  * for less. A project that pins `model` in its `project.yaml` is untouched.
  *
- * Deliberately NOT moved to Opus 5.6 when it shipped (2026-12-21). Unlike the 5.5
- * move, 5.6 is the same price, so there is no saving to pass on, and Anthropic
- * documents breaking changes for code that edits a conversation's system prompt,
- * tools or earlier messages. Moving the default would silently switch every
- * unpinned project's running chats onto it at upgrade. That wants its own
- * decision and a live check of resumed chats with re-injected MCP tools.
+ * Moved to Opus 5.6 a week after it shipped (it launched 2026-12-21; same price
+ * as 5.5). The move was held back at first because Anthropic documents breaking
+ * changes for code that edits a conversation's system prompt, tools or earlier
+ * messages, and the default switches every unpinned project's running chats at
+ * upgrade. It went ahead after real Paddock chats were switched from 5.5 to 5.6
+ * mid-conversation and kept resuming, re-injected MCP tools included, with no
+ * errors.
  *
  * Keep this equal to `MODELS[0].id` — the picker renders catalog order, so the
  * default must be the first entry or the UI implies a different default than
  * the server applies. `models.test.ts` asserts the two agree.
  */
-export const DEFAULT_MODEL = "claude-opus-5-5";
+export const DEFAULT_MODEL = "claude-opus-5-6";
 
 /**
  * Resolve the models OFFERED (the picker/allow-list) from an optional list of

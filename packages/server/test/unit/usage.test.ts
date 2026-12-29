@@ -96,7 +96,7 @@ describe("cumulative session token usage (issue #152)", () => {
 
   it("buckets token totals by the model each turn ran on", async () => {
     const file = await write("s-multi", [
-      assistant("m1", { input_tokens: 100, output_tokens: 40 }, "claude-opus-4-8"),
+      assistant("m1", { input_tokens: 100, output_tokens: 40 }, "claude-opus-5"),
       assistant("m2", { input_tokens: 50, output_tokens: 60 }, "claude-haiku-4-5-20251001"),
       assistant("m3", { input_tokens: 5, output_tokens: 5 }, "claude-haiku-4-5-20251001"),
     ]);
@@ -105,7 +105,7 @@ describe("cumulative session token usage (issue #152)", () => {
     expect(u.inputTotal).toBe(155);
     expect(u.outputTotal).toBe(105);
     // Per-model split: one Opus turn, two Haiku turns folded together.
-    expect(u.byModel["claude-opus-4-8"]).toMatchObject({ inputTokens: 100, outputTokens: 40 });
+    expect(u.byModel["claude-opus-5"]).toMatchObject({ inputTokens: 100, outputTokens: 40 });
     expect(u.byModel["claude-haiku-4-5-20251001"]).toMatchObject({
       inputTokens: 55,
       outputTokens: 65,
@@ -133,9 +133,9 @@ describe("cumulative session token usage (issue #152)", () => {
 });
 
 describe("estimateCostUsd (models)", () => {
-  it("prices each token class separately at Opus 4.8 rates", () => {
-    // Opus 4.8: input $5/1M, output $25/1M; cache-write 1.25×in, cache-read 0.1×in.
-    const cost = estimateCostUsd("claude-opus-4-8", {
+  it("prices each token class separately at Opus 5 rates", () => {
+    // Opus 5: input $5/1M, output $25/1M; cache-write 1.25×in, cache-read 0.1×in.
+    const cost = estimateCostUsd("claude-opus-5", {
       inputTokens: 1_000_000, // $5.00
       outputTokens: 1_000_000, // $25.00
       cacheCreationTokens: 1_000_000, // $6.25 (5 × 1.25)
@@ -290,7 +290,7 @@ describe("estimateCostUsdByModel (models)", () => {
 
     // Mixed chat: Opus 1M in ($5) + Haiku 1M out ($5) = $10.
     const mixed = estimateCostUsdByModel({
-      "claude-opus-4-8": {
+      "claude-opus-5": {
         inputTokens: 1_000_000,
         outputTokens: 0,
         cacheCreationTokens: 0,

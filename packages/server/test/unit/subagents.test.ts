@@ -483,7 +483,7 @@ describe("subagents (issue #37)", () => {
           ),
           usageTurn(
             "m2",
-            "claude-opus-4-8",
+            "claude-opus-5",
             {
               input_tokens: 300,
               output_tokens: 400,
@@ -504,7 +504,7 @@ describe("subagents (issue #37)", () => {
           cacheReadTokens: 5000,
           cacheCreationTokens: 800,
         },
-        "claude-opus-4-8": {
+        "claude-opus-5": {
           inputTokens: 300,
           outputTokens: 400,
           cacheReadTokens: 10000,
@@ -583,7 +583,7 @@ describe("subagents (issue #37)", () => {
 
     it("returns the main usage unchanged when the chat spawned no sub-agents", async () => {
       await writeMain("s-plain", [
-        usageTurn("m1", "claude-opus-4-8", {
+        usageTurn("m1", "claude-opus-5", {
           input_tokens: 100,
           output_tokens: 200,
           cache_read_input_tokens: 3000,
@@ -597,7 +597,7 @@ describe("subagents (issue #37)", () => {
       expect(u.cacheCreationTotal).toBe(50);
       // Context fill = the (only) main turn's input + cache read + cache write.
       expect(u.contextTokens).toBe(100 + 3000 + 50);
-      expect(u.byModel["claude-opus-4-8"]).toEqual({
+      expect(u.byModel["claude-opus-5"]).toEqual({
         inputTokens: 100,
         outputTokens: 200,
         cacheReadTokens: 3000,
@@ -609,7 +609,7 @@ describe("subagents (issue #37)", () => {
       // Main: one Opus turn. Two sub-agents: one Opus, one on a pricier model
       // (Fable), so the merge must keep per-model pricing rather than blend.
       await writeMain("s-sum", [
-        usageTurn("main1", "claude-opus-4-8", {
+        usageTurn("main1", "claude-opus-5", {
           input_tokens: 100,
           output_tokens: 200,
           cache_read_input_tokens: 3000,
@@ -621,7 +621,7 @@ describe("subagents (issue #37)", () => {
         "aaa",
         { agentType: "Explore", toolUseId: "toolu_A" },
         [
-          usageTurn("sub-a1", "claude-opus-4-8", {
+          usageTurn("sub-a1", "claude-opus-5", {
             input_tokens: 10,
             output_tokens: 20,
             cache_read_input_tokens: 500,
@@ -652,7 +652,7 @@ describe("subagents (issue #37)", () => {
       // contextTokens stays main-only (the parent's last-turn window fill).
       expect(u.contextTokens).toBe(100 + 3000 + 50);
       // Per-model buckets: Opus merges main + sub-a; Fable holds only sub-b.
-      expect(u.byModel["claude-opus-4-8"]).toEqual({
+      expect(u.byModel["claude-opus-5"]).toEqual({
         inputTokens: 110,
         outputTokens: 220,
         cacheReadTokens: 3500,
@@ -669,7 +669,7 @@ describe("subagents (issue #37)", () => {
       // strictly greater than pricing the main transcript alone (the #242 bug).
       const combined = estimateCostUsdByModel(u.byModel);
       const mainOnly = estimateCostUsdByModel({
-        "claude-opus-4-8": {
+        "claude-opus-5": {
           inputTokens: 100,
           outputTokens: 200,
           cacheReadTokens: 3000,
@@ -685,19 +685,19 @@ describe("subagents (issue #37)", () => {
       // A parent sub-agent (depth 1) and its child (depth 2) both land flat in
       // subagents/, so the roll-up must count both.
       await writeMain("s-nested", [
-        usageTurn("main1", "claude-opus-4-8", { input_tokens: 100, output_tokens: 0 }),
+        usageTurn("main1", "claude-opus-5", { input_tokens: 100, output_tokens: 0 }),
       ]);
       await writeSubagent(
         "s-nested",
         "parent",
         { agentType: "Explore", toolUseId: "toolu_P", spawnDepth: 1 },
-        [usageTurn("p1", "claude-opus-4-8", { input_tokens: 10, output_tokens: 0 })],
+        [usageTurn("p1", "claude-opus-5", { input_tokens: 10, output_tokens: 0 })],
       );
       await writeSubagent(
         "s-nested",
         "child",
         { agentType: "Explore", toolUseId: "toolu_C", spawnDepth: 2 },
-        [usageTurn("c1", "claude-opus-4-8", { input_tokens: 7, output_tokens: 0 })],
+        [usageTurn("c1", "claude-opus-5", { input_tokens: 7, output_tokens: 0 })],
       );
       const u = await readSessionTokenUsageWithSubagents(projectDir, "s-nested");
       expect(u.inputTotal).toBe(100 + 10 + 7);
@@ -851,7 +851,7 @@ describe("subagents (issue #37)", () => {
       type: "assistant",
       message: {
         id: "u",
-        model: "claude-opus-4-8",
+        model: "claude-opus-5",
         content: [{ type: "text", text: "working" }],
         usage: { input_tokens: input, output_tokens: 0 },
       },
@@ -867,7 +867,7 @@ describe("subagents (issue #37)", () => {
     // subtree cost is just the price of the summed input tokens.
     const price = (input: number) =>
       estimateCostUsdByModel({
-        "claude-opus-4-8": {
+        "claude-opus-5": {
           inputTokens: input,
           outputTokens: 0,
           cacheReadTokens: 0,

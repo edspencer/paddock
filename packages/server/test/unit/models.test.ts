@@ -16,10 +16,9 @@ import {
 describe("models", () => {
   it("exposes the picker list in order with the keeper default first", () => {
     expect(MODELS.map((m) => m.id)).toEqual([
-      "claude-opus-5-5",
       "claude-opus-5-6",
+      "claude-opus-5-5",
       "claude-opus-5",
-      "claude-opus-4-8",
       "claude-fable-5-2",
       "claude-fable-5-1",
       "claude-fable-5",
@@ -33,10 +32,19 @@ describe("models", () => {
   });
 
   it("defaults: keeper = Opus, sweeper = Haiku", () => {
-    expect(DEFAULT_MODEL).toBe("claude-opus-5-5");
+    expect(DEFAULT_MODEL).toBe("claude-opus-5-6");
     expect(SWEEPER_DEFAULT_MODEL).toBe("claude-haiku-4-5-20251001");
     expect(isKnownModel(DEFAULT_MODEL)).toBe(true);
     expect(isKnownModel(SWEEPER_DEFAULT_MODEL)).toBe(true);
+  });
+
+  it("keeps the three most recent of each family; Opus 4.8 has left the catalog", () => {
+    const family = (f: string) => MODELS.filter((m) => m.id.startsWith(`claude-${f}-`)).length;
+    for (const f of ["opus", "fable", "sonnet", "haiku"]) expect(family(f)).toBeLessThanOrEqual(3);
+    // A pin to a dropped id is no longer "known" (the pickers show it as a raw id)
+    // and its context meter falls back to the 200k default.
+    expect(isKnownModel("claude-opus-4-8")).toBe(false);
+    expect(getContextLimit("claude-opus-4-8")).toBe(200_000);
   });
 
   it("isKnownModel rejects unknown ids", () => {
@@ -48,7 +56,7 @@ describe("models", () => {
     // Opus runs a 1M context window on the Max plan.
     expect(getContextLimit("claude-opus-5-5")).toBe(1_000_000);
     expect(getContextLimit("claude-opus-5")).toBe(1_000_000);
-    expect(getContextLimit("claude-opus-4-8")).toBe(1_000_000);
+    expect(getContextLimit("claude-opus-5-6")).toBe(1_000_000);
     expect(getContextLimit("claude-haiku-4-5-20251001")).toBe(200_000);
     // Haiku 5.5 breaks the "Haiku means 200k" habit — it is a 1M model, and the
     // picker hint in SettingsPane.tsx is worded to match.
