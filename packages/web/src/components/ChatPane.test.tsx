@@ -5,6 +5,7 @@ import { ChatPane, STOP_TIMEOUT_MESSAGE, STOP_TIMEOUT_MS } from "./ChatPane";
 import type { ChatHandlers } from "../lib/ws";
 import type { HistoryMessage } from "../lib/types";
 import { makeModelsResponse, historyResult } from "../test/factories";
+import { SUBAGENT_POLL_MS } from "./chat/useSubagentActivity";
 import { attachmentRefsKey } from "../lib/attachmentRefs";
 
 // --- a thin fake chat socket --------------------------------------------------
@@ -2374,5 +2375,111 @@ describe("ChatPane: sub-agents in the running-work bar", () => {
     const steps = await screen.findByTestId("subagent-steps");
     const nested = await within(steps).findByRole("button", { name: /nested work/i });
     expect(within(nested).getByTitle("Sub-agent is running")).toBeInTheDocument();
+  });
+});
+
+/**
+ * A sub-agent inside a long tool call is silent, not finished.
+ *
+ * #1016 taught the bar that an earlier turn's sub-agent gone quiet for 12s is
+ * not running. A `WebFetch`, a slow `Bash` or a nested `Agent` writes nothing to
+ * its transcript for as long as it takes, so a working sub-agent tripped that
+ * rule and left this path — and `RunningWork` only hides the registry's own row
+ * for a sub-agent while this path is showing it. The barer twin took over: its
+ * step count comes from `task_progress`, so a sub-agent five steps in advertised
+ * "1 step" under a clock running past three minutes.
+ */
+describe("ChatPane: an earlier turn's sub-agent quiet inside a long tool call", () => {
+  const SID = "sess-quiet";
+  const meta = { sessionId: SID, jobId: "job-quiet" };
+  const subagentRows = () => screen.queryAllByTestId("running-subagent-row");
+  const taskRows = () => screen.queryAllByTestId("running-task-row");
+
+  /** Five steps the sub-agent has already taken, per its own transcript. */
+  const fiveSteps: HistoryMessage[] = Array.from({ length: 5 }, (_, i) => ({
+    role: "tool" as const,
+    content: "",
+    timestamp: `2026-06-21T10:0${i}:00Z`,
+    toolCall: { toolName: "Bash", output: "", isError: false, inputSummary: `step ${i + 1}` },
+  }));
+
+  /** One finished turn, which launched sub-agent `toolu_old`. */
+  const history: HistoryMessage[] = [
+    { role: "user", content: "first", timestamp: "2026-06-21T10:00:00Z" },
+    {
+      role: "tool",
+      content: "",
+      timestamp: "2026-06-21T10:00:01Z",
+      toolCall: {
+        toolName: "Task",
+        output: "",
+        isError: false,
+        subagentType: "general-purpose",
+        description: "research task",
+        toolUseId: "toolu_old",
+        hasSubagent: true,
+      },
+    },
+    { role: "assistant", content: "done", timestamp: "2026-06-21T10:00:02Z" },
+  ];
+
+  /** The registry's row for the SAME sub-agent: still live, step count lagging. */
+  const liveTask = {
+    id: "task_1",
+    type: "subagent",
+    role: "subagent",
+    description: "research task",
+    agentType: "general-purpose",
+    toolUseId: "toolu_old",
+    toolUses: 1,
+    startedAt: Date.now() - 217_000,
+    stoppable: true,
+  };
+
+  /** Mount, poll once, then start a later turn with `tasks` in the registry. */
+  const arrive = async (tasks: unknown[]) => {
+    subagentMessages.mockResolvedValue(fiveSteps);
+    const loadHistory = vi.fn().mockResolvedValue(historyResult(history));
+    render(<ChatPane projectSlug="proj" initialSessionId={SID} loadHistory={loadHistory} />);
+    await screen.findByText("done");
+    await waitFor(() => expect(subagentMessages).toHaveBeenCalled());
+    act(() => bgCb?.(tasks));
+    await userEvent.type(screen.getByPlaceholderText(/Message Claude/i), "second");
+    fireEvent.click(screen.getByRole("button", { name: /^Send$/ }));
+    act(() => sub().handlers.onResponse?.("working", meta));
+    await waitFor(() => expect(subagentRows()).toHaveLength(1));
+  };
+
+  /** A long tool call: the transcript does not grow for more than 12s. */
+  const goQuiet = async () => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SUBAGENT_POLL_MS * 7);
+    });
+  };
+
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps its row, and its real step count, while the registry says it is running", async () => {
+    await arrive([liveTask]);
+    expect(subagentRows()[0]).toHaveTextContent("5 steps");
+
+    await goQuiet();
+
+    // The row — and the count the transcript earned — survive the quiet spell,
+    // and the registry's barer twin stays deduped away.
+    expect(subagentRows()).toHaveLength(1);
+    expect(subagentRows()[0]).toHaveTextContent("5 steps");
+    expect(subagentRows()[0]).not.toHaveTextContent("1 step");
+    expect(taskRows()).toHaveLength(0);
+  });
+
+  // The control: #1016's rule still fires when nothing contradicts the silence.
+  it("still drops a quiet sub-agent the registry does not list as running", async () => {
+    await arrive([]);
+
+    await goQuiet();
+
+    expect(subagentRows()).toHaveLength(0);
   });
 });

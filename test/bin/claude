@@ -1020,6 +1020,55 @@ function main() {
       cwd,
       sessionId,
     });
+    // Register it as a LIVE background task, and never send the terminal
+    // `task_notification`, so the registry keeps listing it for the rest of the
+    // session. Emitted here, inside the turn, because the drain below runs after
+    // the terminal `result` — nothing reads this stream by then.
+    //
+    // Without this the sub-agent has a sidecar but no registry row, which is a
+    // state the real SDK does not produce for a background Task and which hides
+    // the whole class of bug where the two sources disagree about liveness.
+    //
+    // OPT-IN, because a task nothing evicts keeps a Stop button on the bar for
+    // the rest of the session: journey-subagents.spec.ts waits for the parent
+    // turn to leave nothing stoppable, and emitting this by default breaks it.
+    if (process.env.PADDOCK_FAKE_BGSUBAGENT_TASK === "1") {
+    const bgTaskId = `bg_${crypto.randomBytes(4).toString("hex")}`;
+    const sys = (obj) =>
+      append({
+        ...obj,
+        type: "system",
+        uuid: crypto.randomUUID(),
+        session_id: sessionId,
+        sessionId,
+        timestamp: nowIso(),
+        cwd,
+      });
+    sys({
+      subtype: "background_tasks_changed",
+      tasks: [
+        { task_id: bgTaskId, task_type: "local_agent", description: "background research" },
+      ],
+    });
+    sys({
+      subtype: "task_started",
+      task_id: bgTaskId,
+      tool_use_id: bgSubagentTaskId,
+      subagent_type: "general-purpose",
+      description: "background research",
+    });
+    // One progress edge only. `task_progress` is the registry's sole step-count
+    // source, and the SDK emits it far more rarely than a sub-agent takes steps,
+    // which is exactly why the registry's row under-reports.
+    sys({
+      subtype: "task_progress",
+      task_id: bgTaskId,
+      tool_use_id: bgSubagentTaskId,
+      subagent_type: "general-purpose",
+      last_tool_name: "Read",
+      usage: { total_tokens: 0, tool_uses: 1, duration_ms: 500 },
+    });
+    }
   }
 
   // [[SUBAGENT]] (test-only): a FOREGROUND sub-agent — a `Task` tool_use whose
@@ -1660,6 +1709,13 @@ function main() {
   if (bgSubagentTaskId) {
     const windowMs = Number(process.env.PADDOCK_FAKE_BGSUBAGENT_MS || "3000");
     const stepMs = 300;
+    // A LONG TOOL CALL. The sub-agent is working but writes nothing while the
+    // call runs, which is the one silence that does not mean "finished" — and
+    // the only way to produce it here, since every other quiet path in this fake
+    // closes the transcript with `end_turn`. `GAP_AFTER` steps land, then
+    // `GAP_MS` of silence with the registry task still live.
+    const gapMs = Number(process.env.PADDOCK_FAKE_BGSUBAGENT_GAP_MS || "0");
+    const gapAfter = Number(process.env.PADDOCK_FAKE_BGSUBAGENT_GAP_AFTER || "5");
     const deadline = Date.now() + windowMs;
     /** Append one line to the sub-agent's own transcript (best-effort). */
     const appendSubagent = (obj) => {
@@ -1674,6 +1730,7 @@ function main() {
     while (Date.now() < deadline) {
       sleep(stepMs);
       n += 1;
+      if (gapMs > 0 && n === gapAfter) sleep(gapMs);
       const innerId = `toolu_${crypto.randomBytes(8).toString("hex")}`;
       const label = `BG_STEP_${n}`;
       const stepUse = {
