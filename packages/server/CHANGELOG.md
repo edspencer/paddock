@@ -1,5 +1,13 @@
 # @paddock/server
 
+## 0.86.0
+
+### Minor Changes
+
+- [#1035](https://github.com/edspencer/paddock/pull/1035) [`35acb98`](https://github.com/edspencer/paddock/commit/35acb98311b06f539e4d2e8f1150f66cb2e1b704) Thanks [@edspencer](https://github.com/edspencer)! - Make **Claude Opus 5.6** (`claude-opus-5-6`) the default model, replacing Opus 5.5 at the same price. Projects without a `model` in `project.yaml` move to it on their next turn; pinned projects are untouched.
+
+  Remove **Opus 4.8** (`claude-opus-4-8`) from the catalog: Paddock now keeps the three most recent versions of each model family. Existing 4.8 pins keep running and show as a raw id in the pickers, but lose their context limit (the meter assumes 200K) and cost estimate. An allow-list entry naming it is ignored. A project pinned to a model that has left the catalog can still save its other settings: `PATCH /api/projects/:slug` now accepts the project's current model sent back unchanged, and still rejects any other unknown id.
+
 ## 0.85.2
 
 ### Patch Changes
